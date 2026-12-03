@@ -1,50 +1,78 @@
-import { useState, type CSSProperties } from 'react';
+import { useId, useState, type CSSProperties } from 'react';
 import { RotateCcw } from 'lucide-react';
+
+const milestones = {
+  3: ['celebration dance', 'Finding your rhythm'],
+  5: ['rocket launch', 'You are taking off'],
+  7: ['confetti burst', 'A whole week of wins'],
+} as const;
+
+function DanceFloor() {
+  const id = useId();
+  return <svg viewBox="0 0 360 210" className="streak-poster">
+    <defs>
+      <clipPath id={id}><circle cx="180" cy="98" r="64" /></clipPath>
+      <radialGradient id={id + 'light'} cx=".32" cy=".24" r=".8">
+        <stop stopColor="#fffde8"/><stop offset=".34" stopColor="#ffc4f0"/><stop offset=".66" stopColor="#bf85fe"/><stop offset="1" stopColor="#48317c"/>
+      </radialGradient>
+    </defs>
+    <path d="M180 0v42" stroke="#eed5fa" opacity=".65"/>
+    <g className="streak-dancer">
+      <circle cx="180" cy="98" r="64" fill={`url(#${id}light)`}/>
+      <g clipPath={`url(#${id})`} transform="rotate(-15 180 98)">
+        {Array.from({length: 13}, (_, i) => <ellipse key={i} cx="180" cy="98" rx={6 + i * 5} ry="65" fill="none" stroke="#41245f" strokeOpacity=".36" strokeWidth="1.3"/>)}
+        {Array.from({length: 13}, (_, i) => <path key={i} d={`M110 ${30+i*11}q70 22 140 0`} fill="none" stroke="#301545" strokeOpacity=".46" strokeWidth="2"/>)}
+        <path d="m150 56 10 2-4 10-10-2zm48 32 9-1 1 10-9 1zm-43 38 8 1 3 9-8-1z" fill="#fff9ef"/>
+      </g>
+    </g>
+    {[[119,72,1],[231,125,.72],[258,58,.43],[94,143,.44]].map(([x,y,s]) => <g key={x} transform={`translate(${x} ${y}) scale(${s})`}><path className="mirror-glint" d="M0-18Q1-1 16 0 1 1 0 18-1 1-16 0-1-1 0-18" fill="#fffae8"/></g>)}
+  </svg>;
+}
+
+function OrbitFlight() {
+  const id = useId();
+  return <svg viewBox="0 0 360 210" className="streak-poster">
+    <defs>
+      <linearGradient id={id+'hull'}><stop stopColor="#78adc4"/><stop offset=".44" stopColor="#fffef0"/><stop offset="1" stopColor="#a0e6da"/></linearGradient>
+      <linearGradient id={id+'sea'} x2=".4" y2="1"><stop stopColor="#84f4d9"/><stop offset=".12" stopColor="#267a83"/><stop offset="1" stopColor="#092534"/></linearGradient>
+    </defs>
+    <circle cx="76" cy="318" r="173" fill={`url(#${id}sea)`} stroke="#adffe4" strokeWidth="1.5"/>
+    <ellipse cx="74" cy="197" rx="147" ry="20" transform="rotate(-16 74 197)" fill="none" stroke="#b5f9e6" opacity=".44"/>
+    <g className="streak-rocket"><g transform="translate(196 88) rotate(36)">
+      <path d="M-10 31Q-16 53 0 95 15 52 10 31" fill="#ff9260"/><path d="M-6 31Q-7 54 0 69 8 48 6 31" fill="#fff4a9"/>
+      <path d="M-13 2Q-33 13-29 39l18-12m24-25q20 11 16 37L11 27" fill="#5bd8be"/>
+      <path d="M0-52Q-25-23-15 27q15 9 30 0Q25-23 0-52" fill={`url(#${id}hull)`}/>
+      <circle cy="-10" r="10" fill="#386574"/><circle cy="-10" r="7" fill="#132d42"/><path d="m-4-12 5-3" stroke="#a5eee8" strokeLinecap="round"/>
+    </g></g>
+  </svg>;
+}
+
+function WeekBurst() {
+  return <>
+    {Array.from({length: 46}, (_, i) => <i key={i} className="streak-confetti" style={{
+      '--x': `${(i % 2 ? 1 : -1) * (30 + i * 47 % 145)}px`, '--lift': `${-30 - i * 29 % 100}px`,
+      '--turn': `${i * 53}deg`, '--delay': `${i % 7 * 38}ms`,
+      backgroundColor: ['#ffb194','#f4e4af','#ef749f','#cba2ff'][i%4],
+    } as CSSProperties}/>)}
+    <svg className="streak-poster week-seal" viewBox="0 0 360 210">
+      <g transform="translate(180 100)">
+        {Array.from({length: 18}, (_, i) => <ellipse key={i} rx="72" ry="26" fill="none" stroke={i%2 ? '#ffceac' : '#eeb0d1'} transform={`rotate(${i*10})`}/>)}
+        <circle r="44" fill="#502543" stroke="#efb6a0"/>
+        <text y="24" textAnchor="middle" fill="#fff1cf" fontSize="76" fontFamily="Georgia, serif" fontStyle="italic">7</text>
+      </g>
+    </svg>
+  </>;
+}
 
 export function StreakScene({ days }: { days: 3 | 5 | 7 }) {
   const [run, setRun] = useState(0);
-  const name = days === 3 ? 'celebration dance' : days === 5 ? 'rocket launch' : 'confetti burst';
+  const [name, caption] = milestones[days];
   const replay = () => setRun(value => value + 1);
   return <div className="celebration-scene celebration-scene-streak">
     <button type="button" className="celebration-art-button" aria-label={`Replay ${name}`} onClick={replay} data-radix-toast-announce-exclude>
       <span key={`${days}:${run}`} className={`celebration-art streak-scene streak-scene-${days}`} aria-hidden="true">
-        <span className="streak-orbit" /><span className="streak-spotlight" />
-        {Array.from({ length: 18 }, (_, i) => <span key={i} className="streak-star" style={{ left: `${(i * 37 + 9) % 100}%`, top: `${(i * 23 + 7) % 85}%`, '--delay': `${i * 90}ms` } as CSSProperties} />)}
-        {days === 3 ? <svg viewBox="0 0 220 200" className="streak-illustration" fill="none">
-          <ellipse cx="110" cy="178" rx="50" ry="7" fill="#c4b5fd" />
-          <g className="streak-dancer">
-            <path d="m95 117-19 42-15 9m64-51 20 42 15 9" stroke="#7c3aed" strokeWidth="13" strokeLinecap="round" />
-            <path d="M87 83q23-16 46 0l-5 40H92Z" fill="#8b5cf6" />
-            <path className="streak-arm-left" d="M89 88 65 100 44 77" stroke="#f59e0b" strokeWidth="11" strokeLinecap="round" />
-            <path className="streak-arm-right" d="m132 88 24 12 20-28" stroke="#f59e0b" strokeWidth="11" strokeLinecap="round" />
-            <circle cx="110" cy="54" r="25" fill="#fcd34d" />
-            <path d="M85 49q-3-33 26-26 26-2 25 27l-12-10-24 3Z" fill="#312e81" />
-            <path d="M88 91l22 12 22-12" stroke="#c4b5fd" strokeWidth="4" />
-            <circle cx="93" cy="62" r="5" fill="#fb7185" opacity=".6"/><circle cx="127" cy="62" r="5" fill="#fb7185" opacity=".6"/>
-            <path d="M98 54h1m22 0h1m-21 10q9 10 18 0" stroke="#78350f" strokeWidth="3" strokeLinecap="round" />
-          </g>
-          <text x="24" y="48" fill="#7c3aed" fontSize="27">♪</text><text x="175" y="42" fill="#db2777" fontSize="30">♫</text>
-        </svg> : days === 5 ? <svg viewBox="0 0 220 200" className="streak-illustration" fill="none">
-          <circle cx="40" cy="35" r="3" fill="#a78bfa" /><circle cx="175" cy="67" r="4" fill="#a78bfa" />
-          <g className="streak-rocket">
-            <path className="streak-exhaust" d="m95 132 15 51 15-51" fill="#f97316" /><path d="m103 133 7 30 7-30" fill="#fde047" />
-            <path d="M91 94 72 137l25-9m32-34 19 43-25-9" fill="#7c3aed" />
-            <path d="M110 22q-32 30-20 106h40q12-76-20-106Z" fill="#f8fafc" stroke="#7c3aed" strokeWidth="4" />
-            <path d="M110 22q-15 14-21 34h42q-6-20-21-34" fill="#a78bfa" />
-            <circle cx="110" cy="83" r="16" fill="#0f172a" stroke="#c4b5fd" strokeWidth="4" />
-            <circle cx="110" cy="83" r="11" fill="#38bdf8" />
-            <path d="m103 79 7-5" stroke="white" strokeWidth="4" strokeLinecap="round" />
-            <path d="M97 112h26M99 118h22" stroke="#94a3b8" strokeWidth="3" />
-          </g>
-        </svg> : <>
-          {Array.from({ length: 90 }, (_, index) => <i key={index} className="streak-confetti" style={{
-            '--x': `${((index * 73) % 401) - 200}px`, '--y': `${140 + (index * 47) % 140}px`,
-            '--turn': `${index * 71}deg`, '--delay': `${index % 9 * 80}ms`,
-            backgroundColor: ['#7c3aed', '#ec4899', '#f59e0b', '#10b981', '#38bdf8'][index % 5],
-          } as CSSProperties} />)}
-          <span className="streak-medal"><span className="streak-seven">7<span>DAY STREAK</span></span></span>
-        </>}
-        <span className="celebration-art-label">{days === 3 ? 'FINDING YOUR RHYTHM' : days === 5 ? 'YOU ARE TAKING OFF' : 'A WHOLE WEEK OF WINS'}</span>
+        {days === 3 ? <DanceFloor/> : days === 5 ? <OrbitFlight/> : <WeekBurst/>}
+        <span className="streak-caption">{caption}</span>
       </span>
     </button>
     <button type="button" className="celebration-replay" onClick={replay} data-radix-toast-announce-exclude><RotateCcw size={14} aria-hidden="true" /> Replay animation</button>
