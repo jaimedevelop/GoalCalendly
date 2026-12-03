@@ -131,7 +131,7 @@ test('admin previews and real timer/manual outcomes share accessible, responsive
     const popup = page.locator('.celebration-popup');
     const screenshotDir = await mkdtemp(join(tmpdir(), 'goal-celebrations-'));
 
-    for (const [days, selector] of [[3, '.streak-dancer'], [5, '.streak-rocket'], [7, '.streak-confetti']]) {
+    for (const [days, selector] of [[3, '.shooting-star'], [5, '.streak-rocket'], [7, '.streak-confetti']]) {
       await page.getByRole('button', { name: `Preview ${days}-day streak animation` }).click();
       await popup.getByText(`${days}-day streak!`, { exact: true }).waitFor();
       const art = popup.locator(selector).first();

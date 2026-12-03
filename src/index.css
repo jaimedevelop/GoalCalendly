@@ -155,25 +155,23 @@ input {
 /* Streak milestone posters */
 .celebration-scene-streak .celebration-art-button { height: 260px; background: #25182e; }
 .streak-scene { overflow: hidden; isolation: isolate; }
-.streak-scene-3 { background: conic-gradient(from 158deg at 50% -25%, #412045, #995489 14deg, #462349 34deg, #271a35 62deg, #352039 320deg, #795376 346deg, #412045); }
+.streak-scene-3 { background: radial-gradient(ellipse at 76% 86%,#836b84 0%,#454875 26%,#202e52 56%,#0b142c 94%); }
 .streak-scene-5 { background: radial-gradient(1px 1px at 21px 18px,#d1f1e4 90%,transparent) 0 0 / 83px 71px, radial-gradient(1px 1px at 38px 44px,#8fb8c9 90%,transparent) 0 0 / 121px 89px, linear-gradient(145deg,#17243b,#113e49 62%,#24656a); }
 .streak-scene-7 { background: radial-gradient(ellipse at 50% 36%,#814761,#4a283d 65%,#321e34); }
 .streak-poster { display: block; position: absolute; width: 100%; height: 81%; inset: 0 0 auto; }
 .streak-caption { position: absolute; inset: auto 0 14px; text-align: center; font: italic 24px/1.2 Georgia, serif; color: #fff2e0; }
-.streak-dancer { transform-origin: 180px 180px; animation: dance-shuffle 1.12s ease-in-out 4; }
-.dance-kick { transform-origin: 175px 113px; animation: knee-kick 1.12s ease-in-out 4; }
-.dance-step { transform-origin: 187px 113px; animation: heel-step 1.12s ease-in-out 4; }
-.dance-reach { transform-origin: 172px 78px; animation: arm-reach 1.12s ease-in-out 4; }
-.dance-sweep { transform-origin: 191px 78px; animation: arm-sweep 1.12s ease-in-out 4; }
+.meteor-sky { height: 100%; }
+.shooting-star { animation: meteor-flight 1.45s var(--delay) cubic-bezier(.36,.12,.54,.9) both; }
+@keyframes meteor-flight {
+  0% { opacity: 0; transform: translate(148px,-66px); }
+  18% { opacity: .95; }
+  55% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-175px,78px); }
+}
 .streak-rocket { transform-origin: 184px 175px; animation: starship-ascent 4.6s both; }
 .starship-flame { transform-origin: 184px 173px; animation: engine-ignition 4.6s both; }
 .launch-cloud { opacity: 0; animation: exhaust-roll 3s .45s ease-out both; }
 .launch-site { animation: pad-recedes 4.6s both; }
-@keyframes dance-shuffle { 22% { transform: translate(-12px,4px) rotate(-5deg); } 48% { transform: translate(0,-8px); } 73% { transform: translate(12px,3px) rotate(5deg); } }
-@keyframes knee-kick { 22% { transform: rotate(4deg); } 68% { transform: rotate(48deg); } }
-@keyframes heel-step { 22% { transform: rotate(-44deg); } 73% { transform: rotate(8deg); } }
-@keyframes arm-reach { 23% { transform: rotate(45deg); } 73% { transform: rotate(-36deg); } }
-@keyframes arm-sweep { 23% { transform: rotate(31deg); } 73% { transform: rotate(-58deg); } }
 @keyframes starship-ascent {
   0%,23% { transform: translateY(0); animation-timing-function: ease-in; }
   62% { transform: translateY(-52px) scale(.94); }
@@ -191,4 +189,3 @@ input {
   38% { transform: translate(var(--x),var(--lift)) rotate(var(--turn)); opacity: 1; }
   100% { transform: translate(calc(var(--x) * 1.15),150px) rotate(calc(var(--turn) + 140deg)); opacity: 0; }
 }
-
