@@ -132,27 +132,25 @@ test('admin previews and real timer/manual outcomes share accessible, responsive
     const popup = page.locator('.celebration-popup');
     const screenshotDir = await mkdtemp(join(tmpdir(), 'goal-celebrations-'));
 
-    for (const [days, selector] of [[3, '.shooting-star'], [5, '.streak-rocket'], [7, '.streak-confetti']]) {
+    const expectClipPlaying = async () => {
+      const video = popup.locator('video.celebration-video');
+      await video.waitFor();
+      assert.deepEqual(await video.locator('source').evaluateAll(sources => sources.map(source => source.type)),
+        ['video/webm', 'video/mp4']);
+      await page.waitForFunction(() => document.querySelector('.celebration-popup video.celebration-video')?.currentTime > 0);
+    };
+
+    for (const days of [3, 5, 7]) {
       await page.getByRole('button', { name: `Preview ${days}-day streak animation` }).click();
       await popup.getByText(`${days}-day streak!`, { exact: true }).waitFor();
-      const art = popup.locator(selector).first();
-      if (days === 3) {
-        await page.waitForFunction(() => document.querySelector('video.shooting-star')?.currentTime > 0);
-      } else {
-        assert.notEqual(await art.evaluate(element => getComputedStyle(element).animationName), 'none');
-      }
+      await expectClipPlaying();
+      const firstRun = await popup.locator('video').elementHandle();
       await popup.getByRole('button', { name: 'Replay animation', exact: true }).click();
-      if (days === 3) {
-        await page.waitForFunction(() => document.querySelector('video.shooting-star')?.currentTime > 0);
-      }
+      assert.equal(await firstRun.evaluate(video => video.isConnected), false);
+      await expectClipPlaying();
       await page.emulateMedia({ reducedMotion: 'reduce' });
-      await page.getByLabel('Play full motion across the app').uncheck();
-      if (days === 3) await popup.locator('img.shooting-star').waitFor();
-      assert.equal(await art.evaluate(element => getComputedStyle(element).animationName), 'none');
-      await page.getByLabel('Play full motion across the app').check();
+      await popup.locator('img.celebration-video').waitFor();
       await page.emulateMedia({ reducedMotion: 'no-preference' });
-      await popup.locator('.celebration-art').evaluate(element => element.getAnimations({ subtree: true }).forEach(animation => { animation.pause(); animation.currentTime = 600; }));
-      await page.screenshot({ path: join(screenshotDir, `streak-${days}.png`) });
       await popup.getByRole('button', { name: 'Close' }).click();
       await popup.waitFor({ state: 'detached' });
     }
@@ -165,19 +163,7 @@ test('admin previews and real timer/manual outcomes share accessible, responsive
     assert.equal(await popup.getAttribute('data-animation'), 'timer');
     assert.equal(await popup.evaluate(element => getComputedStyle(element).animationName), 'timer-popup-in');
     await popup.evaluate(element => Promise.all(element.getAnimations().map(animation => animation.finished)));
-    const timerFrames = await page.locator('.celebration-art').evaluate(element => {
-      const animations = element.getAnimations({ subtree: true });
-      const frame = time => {
-        animations.forEach(animation => { animation.pause(); animation.currentTime = time; });
-        return { hand: getComputedStyle(element.querySelector('.timer-hand')).transform,
-          ring: getComputedStyle(element.querySelector('.timer-progress')).strokeDashoffset,
-          check: getComputedStyle(element.querySelector('.timer-check')).strokeDashoffset };
-      };
-      return [frame(100), frame(1100), frame(2900)];
-    });
-    assert.notEqual(timerFrames[0].hand, timerFrames[1].hand, 'timer hand visibly sweeps');
-    assert.notEqual(timerFrames[0].ring, timerFrames[1].ring, 'progress ring fills over time');
-    assert.notEqual(timerFrames[0].check, timerFrames[2].check, 'checkmark draws after the timer stops');
+    await expectClipPlaying();
     await page.screenshot({ path: join(screenshotDir, 'timer-desktop.png') });
     await popup.getByRole('button', { name: 'Replay timer celebration' }).click();
     assert.equal(await page.locator('.celebration-art').getAttribute('data-run'), '1');
@@ -187,39 +173,10 @@ test('admin previews and real timer/manual outcomes share accessible, responsive
     await page.getByRole('button', { name: 'Preview trophy animation' }).click();
     await page.getByText('Trophy earned!', { exact: true }).waitFor();
     assert.equal(await popup.getAttribute('data-animation'), 'trophy');
-    assert.equal(await page.locator('.trophy-particle').count(), 36);
     assert.equal(await popup.evaluate(element => getComputedStyle(element).animationName), 'trophy-popup-in');
     await popup.evaluate(element => Promise.all(element.getAnimations().map(animation => animation.finished)));
-    const trophyFrames = await page.locator('.celebration-art').evaluate(element => {
-      const animations = element.getAnimations({ subtree: true });
-      const frame = time => {
-        animations.forEach(animation => { animation.pause(); animation.currentTime = time; });
-        return { cup: getComputedStyle(element.querySelector('.trophy-cup')).transform,
-          particle: getComputedStyle(element.querySelector('.trophy-particle')).transform };
-      };
-      return [frame(100), frame(1600)];
-    });
-    assert.notEqual(trophyFrames[0].cup, trophyFrames[1].cup, 'trophy lifts and settles');
-    assert.notEqual(trophyFrames[0].particle, trophyFrames[1].particle, 'confetti visibly travels');
-    const rotationFrames = await page.locator('.celebration-art').evaluate(element => {
-      const animations = element.getAnimations({ subtree: true });
-      return [350, 775, 1200, 3750].map(time => {
-        animations.forEach(animation => { animation.pause(); animation.currentTime = time; });
-        const handles = new DOMMatrix(getComputedStyle(element.querySelector('.trophy-handles')).transform);
-        return { width: handles.m11, depth: handles.m13,
-          renderedWidth: element.querySelector('.trophy-handles').getBoundingClientRect().width,
-          emblem: Number(getComputedStyle(element.querySelector('.trophy-emblem')).opacity) };
-      });
-    });
-    assert.ok(rotationFrames[0].width > .99, 'handles start facing forward');
-    assert.ok(Math.abs(rotationFrames[1].width) < .01 && Math.abs(rotationFrames[1].depth) > .99, 'handles turn edge-on in 3D');
-    assert.ok(rotationFrames[1].renderedWidth < rotationFrames[0].renderedWidth * .4,
-      `rendered handles narrow while the parent cup rocks: ${JSON.stringify(rotationFrames)}`);
-    assert.ok(rotationFrames[2].width < -.99 && rotationFrames[2].emblem === 0, 'back of cup hides the front emblem');
-    assert.ok(rotationFrames[3].width > .99 && rotationFrames[3].emblem === 1, 'two turns settle facing forward');
+    await expectClipPlaying();
     await page.screenshot({ path: join(screenshotDir, 'trophy-desktop.png') });
-    await page.locator('.celebration-art').evaluate(element => element.getAnimations({ subtree: true }).forEach(animation => { animation.currentTime = 775; }));
-    await page.screenshot({ path: join(screenshotDir, 'trophy-turn-side.png') });
     await popup.getByRole('button', { name: 'Replay trophy celebration' }).click();
     assert.equal(await page.locator('.celebration-art').getAttribute('data-run'), '1');
     assert.deepEqual(await page.evaluate(() => ({ goals: JSON.stringify(window.celebrationTest.getState().goals), writes: window.goalWrites })), before);
@@ -231,15 +188,13 @@ test('admin previews and real timer/manual outcomes share accessible, responsive
     await page.getByText('Trophy earned!', { exact: true }).waitFor();
     await page.emulateMedia({ reducedMotion: 'reduce' });
     assert.equal(await page.getByLabel('Play full motion across the app').isChecked(), true);
-    assert.equal(await page.locator('.trophy-handles').evaluate(element => getComputedStyle(element).animationName), 'trophy-handle-orbit', 'full motion is enabled by default, including on reduced-motion devices');
+    await expectClipPlaying();
     await page.getByLabel('Play full motion across the app').uncheck();
     assert.equal(await popup.evaluate(element => getComputedStyle(element).animationName), 'none');
-    assert.equal(await page.locator('.trophy-burst').evaluate(element => getComputedStyle(element).display), 'none');
-    assert.equal(await page.locator('.trophy-cup').evaluate(element => getComputedStyle(element).animationName), 'none');
-    assert.equal(await page.locator('.trophy-handles').evaluate(element => getComputedStyle(element).animationName), 'none');
+    await popup.locator('img.celebration-video').waitFor();
     await page.getByLabel('Play full motion across the app').check();
     await page.waitForFunction(() => document.querySelector('.celebration-popup')?.getAttribute('data-full-motion') === 'true');
-    assert.equal(await page.locator('.trophy-cup').evaluate(element => getComputedStyle(element).animationName), 'trophy-lift');
+    await expectClipPlaying();
     await page.getByLabel('Play full motion across the app').uncheck();
     await page.waitForFunction(() => document.querySelector('.celebration-popup')?.getAttribute('data-full-motion') === 'false');
     await page.setViewportSize({ width: 320, height: 720 });
@@ -294,7 +249,7 @@ test('admin previews and real timer/manual outcomes share accessible, responsive
     await page.evaluate(() => window.finishSave({ ok: true }));
     await popup.getByText(/25m saved/).waitFor();
     assert.equal(await popup.getAttribute('data-full-motion'), 'true');
-    assert.equal(await page.locator('.timer-hand').evaluate(element => getComputedStyle(element).animationName), 'timer-hand-sweep', 'real task timer uses full motion');
+    await expectClipPlaying();
     assert.equal(await popup.count(), 1);
     assert.equal(await popup.getByRole('button', { name: 'Close' }).evaluate(element => element === document.activeElement), true);
     assert.equal(await popup.evaluate(element => getComputedStyle(element).animationName), 'none', 'save confirmation must not replay the card entrance');
@@ -320,7 +275,7 @@ test('admin previews and real timer/manual outcomes share accessible, responsive
     assert.equal(await page.evaluate(() => window.celebrationTest.getState().goals[0].totalTimeSpent >= 1), true);
     await page.evaluate(() => window.celebrationTest.getState().saveGoals());
     await page.getByText('Trophy earned!', { exact: true }).waitFor();
-    assert.equal(await page.locator('.trophy-handles').evaluate(element => getComputedStyle(element).animationName), 'trophy-handle-orbit', 'a recovered real trophy uses full motion');
+    await expectClipPlaying();
     await popup.getByRole('button', { name: 'Close' }).click(); await popup.waitFor({ state: 'detached' });
 
     await page.evaluate(() => window.resetFixture());
@@ -332,7 +287,7 @@ test('admin previews and real timer/manual outcomes share accessible, responsive
     await page.getByRole('dialog').waitFor({ state: 'detached' });
     await page.getByText('Trophy earned!', { exact: true }).waitFor();
     assert.equal(await popup.getAttribute('data-full-motion'), 'true');
-    assert.equal(await page.locator('.trophy-handles').evaluate(element => getComputedStyle(element).animationName), 'trophy-handle-orbit', 'calendar manual-time awards use full motion');
+    await expectClipPlaying();
     await popup.getByRole('button', { name: 'Replay trophy celebration' }).click();
     assert.equal(await page.locator('.celebration-art').getAttribute('data-run'), '1');
     await popup.getByRole('button', { name: 'Close' }).click(); await popup.waitFor({ state: 'detached' });
