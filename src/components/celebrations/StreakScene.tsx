@@ -1,5 +1,9 @@
-import { useId, useState, type CSSProperties } from 'react';
+import { useId, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { RotateCcw } from 'lucide-react';
+
+import shootingStarWebm from '../../assets/celebrations/shooting-star.webm';
+import shootingStarMp4 from '../../assets/celebrations/shooting-star.mp4';
+import shootingStarPoster from '../../assets/celebrations/shooting-star.webp';
 
 const milestones = {
   3: ['shooting star', 'Shooting star'],
@@ -7,32 +11,29 @@ const milestones = {
   7: ['confetti burst', 'A whole week of wins'],
 } as const;
 
-function ShootingStars() {
-  const id = useId();
-  const meteors = [
-    { x: 262, y: 40, size: .46, delay: '0s' },
-    { x: 178, y: 104, size: 1, delay: '.55s' },
-    { x: 95, y: 82, size: .36, delay: '1.35s' },
-    { x: 227, y: 123, size: .62, delay: '2.05s' },
-  ];
-  return <svg viewBox="0 0 360 210" preserveAspectRatio="xMidYMid slice" className="streak-poster meteor-sky">
-    <defs>
-      <linearGradient id={id+'trail'}><stop stopColor="#fff9de"/><stop offset=".21" stopColor="#b7eaff"/><stop offset=".57" stopColor="#8db2ff" stopOpacity=".58"/><stop offset="1" stopColor="#b7a0ff" stopOpacity="0"/></linearGradient>
-      <radialGradient id={id+'halo'}><stop stopColor="white"/><stop offset=".17" stopColor="#ceefff" stopOpacity=".95"/><stop offset="1" stopColor="#8dcaff" stopOpacity="0"/></radialGradient>
-    </defs>
-    {Array.from({length: 78}, (_, i) => <circle key={i} cx={(i*97 + i*i*3)%359} cy={(i*53+i*i*7)%175} r={i%6 === 0 ? 1 : .55} fill="#e2e9ff" opacity={.3 + i%7*.1}/>)}
-    <path d="m0 171 30-7 18 2 34-14 29 8 28-6 38 14 41-8 35 9 31-18 24 8 28-4 24 7v48H0" fill="#283751"/>
-    <path d="m0 160 35 10 38-4 46 14 40-3 44 8 51-10 29 2 38-13 39 4v42H0" fill="#111c32"/>
-    {meteors.map(({x,y,size,delay}) => <g key={x} transform={`translate(${x} ${y})`}>
-      <g className="shooting-star" style={{'--delay': delay} as CSSProperties}>
-        <g transform={`rotate(-24) scale(${size})`}>
-          <path d="M0 0Q18-4 133 0 31 1 0 2Z" fill={`url(#${id}trail)`}/>
-          <circle r="12" fill={`url(#${id}halo)`}/><circle r="1.8" fill="#fffbea"/>
-        </g>
-      </g>
-    </g>)}
-  </svg>;
+const reducedMotionQuery = '(prefers-reduced-motion: reduce)';
+
+function subscribeToReducedMotion(onChange: () => void) {
+  const media = window.matchMedia(reducedMotionQuery);
+  media.addEventListener('change', onChange);
+  return () => media.removeEventListener('change', onChange);
 }
+
+function ShootingStars() {
+  const reducedMotion = useSyncExternalStore(
+    subscribeToReducedMotion,
+    () => window.matchMedia(reducedMotionQuery).matches,
+    () => true,
+  );
+
+  return reducedMotion
+    ? <img className="shooting-star" src={shootingStarPoster} alt="" />
+    : <video className="shooting-star" autoPlay muted playsInline poster={shootingStarPoster}>
+        <source src={shootingStarWebm} type="video/webm" />
+        <source src={shootingStarMp4} type="video/mp4" />
+      </video>;
+}
+
 function OrbitFlight() {
   const id = useId();
   return <svg viewBox="0 0 360 210" className="streak-poster">

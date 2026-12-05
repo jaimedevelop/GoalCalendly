@@ -73,6 +73,7 @@ test('admin previews and real timer/manual outcomes share accessible, responsive
       resolveDir: process.cwd(), loader: 'tsx',
     },
     bundle: true, write: false, format: 'iife', platform: 'browser', jsx: 'automatic',
+    loader: { '.webm': 'dataurl', '.mp4': 'dataurl', '.webp': 'dataurl' },
     plugins: [{
       name: 'isolated-apis',
       setup(builder) {
@@ -135,10 +136,18 @@ test('admin previews and real timer/manual outcomes share accessible, responsive
       await page.getByRole('button', { name: `Preview ${days}-day streak animation` }).click();
       await popup.getByText(`${days}-day streak!`, { exact: true }).waitFor();
       const art = popup.locator(selector).first();
-      assert.notEqual(await art.evaluate(element => getComputedStyle(element).animationName), 'none');
+      if (days === 3) {
+        await page.waitForFunction(() => document.querySelector('video.shooting-star')?.currentTime > 0);
+      } else {
+        assert.notEqual(await art.evaluate(element => getComputedStyle(element).animationName), 'none');
+      }
       await popup.getByRole('button', { name: 'Replay animation', exact: true }).click();
+      if (days === 3) {
+        await page.waitForFunction(() => document.querySelector('video.shooting-star')?.currentTime > 0);
+      }
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.getByLabel('Play full motion across the app').uncheck();
+      if (days === 3) await popup.locator('img.shooting-star').waitFor();
       assert.equal(await art.evaluate(element => getComputedStyle(element).animationName), 'none');
       await page.getByLabel('Play full motion across the app').check();
       await page.emulateMedia({ reducedMotion: 'no-preference' });
