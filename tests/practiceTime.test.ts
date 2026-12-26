@@ -90,7 +90,7 @@ test('monthly target spans weeks and resets next month', () => {
   assert.equal(g.trophies, 1);
   assert.equal(currentProgress(g, new Date(2026, 10, 1)), 0);
 });
-test('invalid and non-hour targets cannot award time-based trophies', () => {
+test('invalid and non-time targets cannot award time-based trophies', () => {
   for (const value of [0, -1, NaN]) assert.equal(add(fresh('weekly', value), 5).trophies, 0);
   const g = fresh('weekly', 1);
   g.settings.target.type = 'books';

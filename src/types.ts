@@ -171,7 +171,7 @@ export interface Timer {
 export interface GoalSettings {
   frequency: 'daily' | 'weekly' | 'monthly';
   target: {
-    type: 'hours' | 'days' | 'weeks' | 'months' | 'books' | 'tutorials' | 'videos';
+    type: 'minutes' | 'hours' | 'days' | 'weeks' | 'months' | 'books' | 'tutorials' | 'videos';
     value: number;
   };
   resources: Resource[];

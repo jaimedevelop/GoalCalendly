@@ -1,6 +1,7 @@
 import { format } from 'date-fns';
 import { Goal } from '../types';
 import { currentProgress } from './practiceTime';
+import { timeTargetHours } from './goalTargets';
 
 export function reminderKey(uid: string, goal: Goal, now: Date): string {
   return `goal-reminder:${uid}:${goal.id}:${format(now, 'yyyy-MM-dd')}`;
@@ -10,8 +11,8 @@ export function reminderDue(goal: Goal, now: Date, activeGoalId: string | null):
   if (!goal.settings.reminders || goal.completed || goal.id === activeGoalId) return false;
   const time = goal.settings.reminderTime || '18:00';
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time) || format(now, 'HH:mm') < time) return false;
-  const target = goal.settings.target;
-  return !(target.type === 'hours' && target.value > 0 && currentProgress(goal, now) + 1e-9 >= target.value);
+  const targetHours = timeTargetHours(goal.settings.target);
+  return targetHours === undefined || currentProgress(goal, now) + 1e-9 < targetHours;
 }
 
 export async function requestReminderPermission(): Promise<boolean> {

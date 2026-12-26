@@ -65,6 +65,7 @@ export function Settings() {
                 onChange={(e) => updateDefaultSettings({ target: { ...defaultSettings.target, type: e.target.value as GoalSettings['target']['type'] } })}
                 className="w-full p-2 border rounded-md"
               >
+                <option value="minutes">Minutes</option>
                 <option value="hours">Hours</option>
                 <option value="days">Days</option>
                 <option value="weeks">Weeks</option>

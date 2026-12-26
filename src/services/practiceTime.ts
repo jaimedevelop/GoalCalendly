@@ -1,6 +1,7 @@
 import { addWeeks, endOfWeek, format, getWeek, getWeekYear, isValid, parseISO, startOfWeek } from 'date-fns';
 import { Goal, LEVELS, WeeklyTrophy } from '../types';
 import { activityHistory } from './activityHistory';
+import { isWeeklyTimeGoal, timeTargetHours } from './goalTargets';
 import { weeklyTrophyCount } from './trophies';
 
 export function periodKey(goal: Goal, date: Date): string {
@@ -89,7 +90,7 @@ export function normalizeProgress(goal: Goal, now = new Date()): Goal {
       week.trophies = Math.max(week.trophies, awards);
     }
   }
-  if (goal.settings.frequency === 'weekly' && goal.settings.target.type === 'hours') {
+  if (isWeeklyTimeGoal(goal.settings)) {
     for (const week of weeks.values()) {
       week.trophies = Math.max(week.trophies, weeklyTrophyCount(goal, week.weeklyTimeSpent));
     }
@@ -114,7 +115,7 @@ export function normalizeProgress(goal: Goal, now = new Date()): Goal {
   };
 }
 
-/** Weekly hour goals earn a trophy for every full target completed. */
+/** Weekly time goals earn a trophy for every full target completed. */
 export function practiceTimeUpdates(goal: Goal, date: Date, hours: number, now = new Date()): Partial<Goal> {
   if (!isValid(date) || !Number.isFinite(hours) || hours <= 0) return {};
   const normalized = normalizeProgress(goal, now);
@@ -126,9 +127,9 @@ export function practiceTimeUpdates(goal: Goal, date: Date, hours: number, now =
   const previousPeriod = goal.progressPeriods?.[key];
   const periodHours = currentProgress(normalized, date) + hours;
   const alreadyEarned = hasEarnedPeriod(normalized, key);
-  const target = goal.settings.target;
-  const earned = alreadyEarned || (target.type === 'hours' && Number.isFinite(target.value) && target.value > 0 && periodHours + 1e-9 >= target.value);
-  const addedTrophies = goal.settings.frequency === 'weekly' && target.type === 'hours'
+  const targetHours = timeTargetHours(goal.settings.target);
+  const earned = alreadyEarned || (targetHours !== undefined && periodHours + 1e-9 >= targetHours);
+  const addedTrophies = isWeeklyTimeGoal(goal.settings)
     ? Math.max(Number(earned && !alreadyEarned), weeklyTrophyCount(goal, periodHours) - (previousWeek?.trophies ?? 0))
     : Number(earned && !alreadyEarned);
   const weeklyTrophies = [

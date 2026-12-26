@@ -6,7 +6,7 @@ import { chromium } from 'playwright';
 
 // Render the production settings and timer components with an in-memory API.
 // This fixture never connects to Firebase or changes a real account.
-test('settings inputs and simultaneous timer controls work in the browser', async () => {
+test('settings inputs, simultaneous timers, and minute targets work in the browser', async () => {
   const bundle = await build({
     stdin: {
       contents: `
@@ -15,6 +15,7 @@ test('settings inputs and simultaneous timer controls work in the browser', asyn
         import { MemoryRouter } from 'react-router-dom';
         import { Settings } from './src/pages/Settings';
         import { ActiveTimer } from './src/components/ActiveTimer';
+        import { GoalCard } from './src/components/GoalCard';
         import { useStore } from './src/store';
         import { DEFAULT_GOAL_SETTINGS } from './src/types';
         useStore.setState({ goals: ['Alpha', 'Beta', 'Gamma'].map(id => ({
@@ -23,8 +24,12 @@ test('settings inputs and simultaneous timer controls work in the browser', asyn
           practiceDays: [], medals: [], weeklyTrophies: [], settings: DEFAULT_GOAL_SETTINGS,
         })) });
         window.timerTest = useStore;
+        function Fixture() {
+          const goal = useStore(state => state.goals.find(goal => goal.id === 'Gamma'));
+          return <><Settings /><GoalCard goal={goal} /><ActiveTimer /></>;
+        }
         createRoot(document.getElementById('root')).render(
-          <MemoryRouter><Settings /><ActiveTimer /></MemoryRouter>
+          <MemoryRouter><Fixture /></MemoryRouter>
         );`,
       resolveDir: process.cwd(), loader: 'tsx',
     },
@@ -35,7 +40,7 @@ test('settings inputs and simultaneous timer controls work in the browser', asyn
       setup(builder) {
         builder.onResolve({ filter: /services\/goals\.js$/ }, () => ({ path: 'goals', namespace: 'mock' }));
         builder.onLoad({ filter: /.*/, namespace: 'mock' }, () => ({ contents:
-          ['createGoal', 'updateGoalFields', 'completeGoal', 'deleteGoalRemote', 'saveGoalSnapshots']
+          ['createGoal', 'updateGoalFields', 'completeGoal', 'deleteGoalRemote', 'saveGoalSnapshots', 'reopenGoal']
             .map(name => `export const ${name} = async () => ({ ok: true });`).join('\n') }));
       },
     }],
@@ -100,6 +105,30 @@ test('settings inputs and simultaneous timer controls work in the browser', asyn
     assert.deepEqual(errors, []);
     await page.reload();
     assert.equal(await page.getByLabel('Timers that can run at once').inputValue(), '1');
+
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await page.getByLabel('Target unit').selectOption('minutes');
+    const targetValue = page.getByLabel('Target value', { exact: true });
+    await targetValue.fill('15');
+    await page.getByRole('button', { name: 'Save Settings' }).click();
+    await page.getByText('Goal: 15 minutes', { exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    assert.equal(await page.getByLabel('Target unit').inputValue(), 'minutes');
+    assert.equal(await targetValue.inputValue(), '15');
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+
+    const today = await page.evaluate(() => new Date().toLocaleDateString('en-US', {
+      month: 'long', day: 'numeric', year: 'numeric',
+    }));
+    for (const [minutes, progress, trophies] of [[10, 10, 0], [5, 15, 1], [15, 30, 2]]) {
+      await page.getByRole('button', { name: `Add time for ${today}` }).click();
+      const dialog = page.getByRole('dialog', { name: 'Add time manually' });
+      await dialog.getByLabel('Minutes').fill(String(minutes));
+      await dialog.getByRole('button', { name: 'Save time' }).click();
+      await dialog.waitFor({ state: 'detached' });
+      await page.getByText(`${progress} minutes (weekly)`, { exact: true }).waitFor();
+      assert.equal(await page.evaluate(() => window.timerTest.getState().goals.find(goal => goal.id === 'Gamma').trophies), trophies);
+    }
   } finally {
     await browser?.close();
     await new Promise(resolve => server.close(resolve));

@@ -2,6 +2,7 @@ import { format, getWeek, getWeekYear, parseISO, subDays } from 'date-fns';
 import type { Goal } from '../types';
 import { hasEarnedPeriod, normalizeProgress } from './practiceTime';
 import { weeklyTrophyCount } from './trophies';
+import { isWeeklyTimeGoal } from './goalTargets';
 
 /** Any recorded practice counts, regardless of target duration or frequency. */
 export function earnedStreakMilestones(goal: Goal, newDays: string[]) {
@@ -23,7 +24,7 @@ export function earnedStreakMilestones(goal: Goal, newDays: string[]) {
 /** Match the calculation's legacy weekly fallback instead of replaying a loaded award. */
 export function newlyEarnedPeriods(before: Goal, after: Goal): string[] {
   const normalized = normalizeProgress(before);
-  if (before.settings.frequency === 'weekly' && before.settings.target.type === 'hours') {
+  if (isWeeklyTimeGoal(before.settings)) {
     return Object.entries(after.progressPeriods ?? {}).flatMap(([key, period]) => {
       if (!key.startsWith('weekly:')) return [];
       const date = new Date(`${key.slice(7)}T12:00:00`);

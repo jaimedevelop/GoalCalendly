@@ -106,10 +106,12 @@ export function SettingsDialog({ goal, onClose, onUpdate }: SettingsDialogProps)
             <h3 className="text-lg font-semibold">Target</h3>
             <div className="flex gap-4">
               <select
+                aria-label="Target unit"
                 value={settings.target.type}
                 onChange={(e) => handleTargetChange('type', e.target.value as GoalSettings['target']['type'])}
                 className="w-1/2 p-2 border rounded-md"
               >
+                <option value="minutes">Minutes</option>
                 <option value="hours">Hours</option>
                 <option value="days">Days</option>
                 <option value="weeks">Weeks</option>
@@ -119,6 +121,7 @@ export function SettingsDialog({ goal, onClose, onUpdate }: SettingsDialogProps)
                 <option value="videos">Videos</option>
               </select>
               <input
+                aria-label="Target value"
                 type="number"
                 value={settings.target.value}
                 onChange={(e) => handleTargetChange('value', Number(e.target.value))}
@@ -223,7 +226,7 @@ export function SettingsDialog({ goal, onClose, onUpdate }: SettingsDialogProps)
             <input aria-label="Reminder time" type="time" value={settings.reminderTime || '18:00'}
               onChange={e => handleSettingsChange('reminderTime', e.target.value)} className="ml-2 border rounded p-2" />
           </label>
-          <p className="text-sm text-gray-600">Reminders appear once a day while this app is open, until your current target is reached. Browser notifications require permission. Weekly hour targets earn one trophy for each full target completed. Daily and monthly targets earn one trophy per period.</p>
+          <p className="text-sm text-gray-600">Reminders appear once a day while this app is open, until your current target is reached. Browser notifications require permission. Weekly time targets earn one trophy for each full target completed. Daily and monthly targets earn one trophy per period.</p>
           {error && <p role="alert" className="text-red-600">{error}</p>}
           {/* Save button */}
           <div className="flex justify-end space-x-2 pt-4">

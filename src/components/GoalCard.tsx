@@ -5,6 +5,7 @@ import { useStore } from '../store';
 import { formatDistanceToNow, format, getWeek, getWeekYear, subWeeks } from 'date-fns';
 import { Calendar } from './Calendar';
 import { currentProgress } from '../services/practiceTime';
+import { timeTargetHours } from '../services/goalTargets';
 import { ManualTimeDialog } from './ManualTimeDialog';
 import { SettingsDialog } from './SettingsDialog';
 import { useToast } from '../hooks/useToast';
@@ -22,6 +23,8 @@ export function GoalCard({ goal, viewType = 'top' }: GoalCardProps) {
   const [editedName, setEditedName] = useState(goal.name);
   const progress = currentProgress(goal);
   const target = goal.settings.target;
+  const targetHours = timeTargetHours(target);
+  const showMinutes = target.type === 'minutes';
   const isActive = activeTimers.some(t => t.goalId === goal.id);
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [manualDate, setManualDate] = useState<Date | null>(null);
@@ -122,7 +125,9 @@ export function GoalCard({ goal, viewType = 'top' }: GoalCardProps) {
                   <span className="font-medium">{weekTrophy?.trophies || 0}</span>
                 </div>
                 <div className="text-xs text-gray-500">
-                  {weekTrophy?.weeklyTimeSpent?.toFixed(1) || 0}h
+                  {showMinutes
+                    ? `${Number(((weekTrophy?.weeklyTimeSpent ?? 0) * 60).toFixed(2))}m`
+                    : `${weekTrophy?.weeklyTimeSpent?.toFixed(1) || 0}h`}
                 </div>
               </div>
             );
@@ -203,7 +208,7 @@ export function GoalCard({ goal, viewType = 'top' }: GoalCardProps) {
                 className="h-full bg-green-500 transition-all"
                 style={{
                   width: `${Math.min(
-                    (target.type === 'hours' && target.value > 0 ? progress / target.value : 0) * 100,
+                    (targetHours === undefined ? 0 : progress / targetHours) * 100,
                     100
                   )}%`,
                 }}
@@ -211,7 +216,7 @@ export function GoalCard({ goal, viewType = 'top' }: GoalCardProps) {
             </div>
 
             <div className="flex justify-between text-sm">
-              <span>{progress.toFixed(1)} hours ({goal.settings.frequency})</span>
+              <span>{showMinutes ? `${Number((progress * 60).toFixed(2))} minutes` : `${progress.toFixed(1)} hours`} ({goal.settings.frequency})</span>
               <span>Goal: {target.value} {target.type}</span>
             </div>
           </div>
