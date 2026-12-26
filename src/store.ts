@@ -132,11 +132,7 @@ export const useStore = create<Store>((set, get) => ({
         dismissed: periodKeys.length ? false : current.dismissed, error: undefined,
         suppressed: candidate.suppressed,
       };
-      const index = celebrations.findIndex(item => item.id === candidate.id);
-      if (confirmed.dismissed || (candidate.source === 'manual' && !periodKeys.length)) {
-        celebrations = celebrations.filter(item => item.id !== candidate.id);
-      } else if (index >= 0) celebrations[index] = confirmed;
-      else if (periodKeys.length) celebrations.push(confirmed);
+      // Queue a new streak before a trophy from the same save.
       if (!candidate.suppressed) {
         for (const milestone of earnedStreakMilestones(snapshot, candidate.newPracticeDays ?? [])) {
           const streakKey = `${candidate.goalId}:streak:${milestone.key}:${milestone.days}`;
@@ -146,6 +142,11 @@ export const useStore = create<Store>((set, get) => ({
             kind: 'trophy', streakDays: milestone.days, dismissed: false, periodKeys: [] });
         }
       }
+      const index = celebrations.findIndex(item => item.id === candidate.id);
+      if (confirmed.dismissed || (candidate.source === 'manual' && !periodKeys.length)) {
+        celebrations = celebrations.filter(item => item.id !== candidate.id);
+      } else if (index >= 0) celebrations[index] = confirmed;
+      else if (periodKeys.length) celebrations.push(confirmed);
     }
     return { celebrations, celebratedPeriods,
       failedSessions: state.failedSessions.filter(session => !recovered.includes(session)) };

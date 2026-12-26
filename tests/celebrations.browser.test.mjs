@@ -53,7 +53,7 @@ test('admin previews and real timer/manual outcomes share accessible, responsive
           const [month, setMonth] = useState(new Date());
           const location = useLocation();
           window.navigateFixture = useNavigate();
-          window.openManual = () => setManual(new Date());
+          window.openManual = (date) => setManual(date ? new Date(date) : new Date());
           return <>
             <header className="h-16 bg-white border-b p-4">Goal Calendly</header>
             <main id="app-content" tabIndex={-1}>
@@ -148,9 +148,11 @@ test('admin previews and real timer/manual outcomes share accessible, responsive
       await popup.getByRole('button', { name: 'Replay animation', exact: true }).click();
       assert.equal(await firstRun.evaluate(video => video.isConnected), false);
       await expectClipPlaying();
+      await page.getByLabel('Play full motion across the app').uncheck();
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await popup.locator('img.celebration-video').waitFor();
       await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await page.getByLabel('Play full motion across the app').check();
       await popup.getByRole('button', { name: 'Close' }).click();
       await popup.waitFor({ state: 'detached' });
     }
@@ -291,6 +293,31 @@ test('admin previews and real timer/manual outcomes share accessible, responsive
     await popup.getByRole('button', { name: 'Replay trophy celebration' }).click();
     assert.equal(await page.locator('.celebration-art').getAttribute('data-run'), '1');
     await popup.getByRole('button', { name: 'Close' }).click(); await popup.waitFor({ state: 'detached' });
+
+    // A saved daily trophy and a streak can come from the same manual entry.
+    await page.evaluate(() => {
+      window.resetFixture();
+      window.celebrationTest.setState(state => ({
+        goals: state.goals.map(goal => ({
+          ...goal, settings: { ...goal.settings, frequency: 'daily', target: { type: 'minutes', value: 30 } },
+        })),
+      }));
+    });
+    const dailyEntry = page.getByRole('dialog', { name: 'Add time manually' });
+    for (let day = 1; day <= 7; day++) {
+      await page.evaluate(date => window.openManual(date), `2025-10-0${day}T12:00:00`);
+      await dailyEntry.getByLabel('Minutes', { exact: true }).fill('30');
+      await dailyEntry.getByRole('button', { name: 'Save time' }).click();
+      await dailyEntry.waitFor({ state: 'detached' });
+      if ([3, 5, 7].includes(day)) {
+        await popup.getByText(`${day}-day streak!`, { exact: true }).waitFor({ timeout: 3000 });
+        await expectClipPlaying();
+        await popup.getByRole('button', { name: 'Close' }).click();
+      }
+      await popup.getByText('Trophy earned!', { exact: true }).waitFor();
+      await popup.getByRole('button', { name: 'Close' }).click();
+      await popup.waitFor({ state: 'detached' });
+    }
 
     await page.evaluate(() => { window.openManual(); window.celebrationTest.getState().previewCelebration('timer'); });
     await page.getByRole('dialog').waitFor();
